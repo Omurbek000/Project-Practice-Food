@@ -2,18 +2,18 @@ import django_filters
 from .models import ProductEntry
 
 class ProductEntryFilter(django_filters.FilterSet):
-    # По дням: ?date=2026-06-07
-    date = django_filters.DateFilter(field_name='purchase_date')
+    # Поиск по имени базового продукта (частичное совпадение без учета регистра)
+    product_name = django_filters.CharFilter(field_name='base_product__name', lookup_expr='icontains')
     
-    # По неделям / кастомным периодам: ?start_date=2026-06-01&end_date=2026-06-07
+    # Фильтры по датам
+    date = django_filters.DateFilter(field_name='purchase_date')
     start_date = django_filters.DateFilter(field_name='purchase_date', lookup_expr='gte')
     end_date = django_filters.DateFilter(field_name='purchase_date', lookup_expr='lte')
     
-    # По месяцам: ?month=6
+    # По месяцам и годам
     month = django_filters.NumberFilter(field_name='purchase_date', lookup_expr='month')
-    # По годам: ?year=2026
     year = django_filters.NumberFilter(field_name='purchase_date', lookup_expr='year')
 
     class Meta:
         model = ProductEntry
-        fields = ['group', 'product_name', 'date', 'month', 'year']
+        fields = ['group']  # Модель валидирует только прямые поля

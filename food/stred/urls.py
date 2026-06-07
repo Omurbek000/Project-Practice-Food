@@ -1,18 +1,24 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .views import RegisterView, WorkGroupViewSet, ProductEntryViewSet
+from .views import (
+    WorkGroupViewSet, BaseProductViewSet, ProductEntryViewSet, 
+    DishViewSet, SaleViewSet, SpoilageViewSet, OperatingExpenseViewSet,
+    EmployeeViewSet, EmployeeShiftViewSet, DailyFinanceReportView, UserMeView
+)
 
 router = DefaultRouter()
-router.register(r'groups', WorkGroupViewSet, basename='groups')
-router.register(r'products', ProductEntryViewSet, basename='products')
+router.register(r'groups', WorkGroupViewSet)
+router.register(r'products', BaseProductViewSet)
+router.register(r'entries', ProductEntryViewSet)
+router.register(r'dishes', DishViewSet)
+router.register(r'employees', EmployeeViewSet)
+router.register(r'shifts', EmployeeShiftViewSet)
+router.register(r'sales', SaleViewSet)
+router.register(r'expenses', OperatingExpenseViewSet)
+router.register(r'spoilages', SpoilageViewSet)
 
 urlpatterns = [
-    # Авторизация и регистрация
-    path('auth/register/', RegisterView.as_view(), name='register'),
-    path('auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    
-    # Основной функционал API
-    path('', include(router.urls)),
+    path('v1/', include(router.urls)),
+    path('v1/me/', UserMeView.as_view(), name='user-me'), # Новый маршрут
+    path('v1/reports/daily/', DailyFinanceReportView.as_view(), name='daily-report'),
 ]

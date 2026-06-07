@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Переменные стилей и общие настройки
+   ========================================================================== */
+:root {
+    --bg-color: #0f172a; 
+    --glass-bg: rgba(255, 255, 255, 0.04);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-blur: 20px;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    
+    /* Специфичные цвета показателей */
+    --clr-revenue: #38bdf8;
+    --clr-foodcost: #fb923c;
+    --clr-salary: #c084fc;
+    --clr-expenses: #f43f5e;
+    --clr-spoilage: #a1a1aa;
+    --clr-profit: #4ade80;
+    --clr-accent-yellow: #ffcc00;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    justify-content: center;
+    position: relative;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Светящийся фон */
+.bg-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    z-index: 1;
+    opacity: 0.25;
+}
+.blob-1 { width: 500px; height: 500px; background: linear-gradient(135deg, #ec4899, #8b5cf6); top: -150px; left: -150px; }
+.blob-2 { width: 600px; height: 600px; background: linear-gradient(135deg, #3b82f6, #06b6d4); bottom: -150px; right: -150px; }
+
+.dashboard-container {
+    width: 100%;
+    max-width: 1200px;
+    padding: 30px 20px;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    padding: 25px;
+}
+
+/* Шапка */
+.header-block { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; }
+.logo { font-size: 24px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px;}
+.logo span { color: var(--clr-revenue); font-weight: 400; }
+.logo i { color: var(--clr-profit); }
+.user-profile { display: flex; align-items: center; gap: 15px; }
+#user-name { font-size: 15px; color: var(--clr-revenue); font-weight: 600; }
+
+/* Элементы ввода */
+input[type="text"], input[type="password"], input[type="number"], input[type="date"], select.input-glass {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: var(--text-main);
+    outline: none;
+    font-size: 14px;
+    transition: 0.25s ease;
+}
+input:focus, select.input-glass:focus {
+    border-color: var(--clr-accent-yellow);
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 0 12px rgba(255, 204, 0, 0.2);
+}
+
+select.input-glass {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 16px;
+}
+select.input-glass option { background: #1e293b; color: #fff; }
+
+/* Панель фильтров */
+.control-block { display: flex; flex-wrap: wrap; gap: 25px; align-items: center; }
+.filter-group { display: flex; align-items: center; gap: 12px; }
+.filter-group label { font-weight: 600; color: var(--text-muted); font-size: 14px; }
+
+/* Кнопки */
+.btn-glass {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(192, 132, 252, 0.15));
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.btn-glass:hover {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(192, 132, 252, 0.3));
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2);
+}
+.btn-danger { background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(244, 63, 94, 0.45)) !important; border-color: rgba(244, 63, 94, 0.3) !important; }
+.btn-success { background: linear-gradient(135deg, rgba(74, 222, 128, 0.2), rgba(74, 222, 128, 0.45)) !important; border-color: rgba(74, 222, 128, 0.3) !important; }
+.btn-admin { background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(249, 115, 22, 0.25)) !important; border-color: rgba(234, 179, 8, 0.4) !important; }
+
+/* Сетка дашборда */
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.metric-card { display: flex; align-items: center; gap: 20px; border: 1px solid rgba(255, 255, 255, 0.06); transition: all 0.25s ease; }
+.metric-card:hover { transform: translateY(-4px); border-color: var(--clr-accent-yellow); box-shadow: 0 10px 25px rgba(255, 204, 0, 0.12); }
+
+.highlight-profit { background: rgba(74, 222, 128, 0.05); border-color: rgba(74, 222, 128, 0.15); }
+.highlight-loss { background: rgba(244, 63, 94, 0.05); border-color: rgba(244, 63, 94, 0.15); }
+
+.card-icon { width: 55px; height: 55px; border-radius: 14px; display: flex; justify-content: center; align-items: center; font-size: 22px; background: rgba(255, 255, 255, 0.04); }
+.icon-revenue { color: var(--clr-revenue); border: 1px solid var(--clr-revenue); }
+.icon-foodcost { color: var(--clr-foodcost); border: 1px solid var(--clr-foodcost); }
+.icon-salary { color: var(--clr-salary); border: 1px solid var(--clr-salary); }
+.icon-expenses { color: var(--clr-expenses); border: 1px solid var(--clr-expenses); }
+.icon-spoilage { color: var(--clr-spoilage); border: 1px solid var(--clr-spoilage); }
+.icon-profit { color: var(--clr-profit); border: 1px solid var(--clr-profit); }
+
+.card-info h3 { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.card-info p { font-size: 24px; font-weight: 700; }
+
+/* Модальное окно */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; z-index: 999; }
+.modal-content { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; padding: 35px; }
+.input-field-group { display: flex; flex-direction: column; gap: 6px; }
+.input-field-group label { font-size: 13px; color: var(--text-muted); }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px; }
+
+/* ==========================================================================
+   Компоненты Панели Администратора
+   ========================================================================== */
+.admin-box { display: flex; flex-direction: column; gap: 25px; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 15px; }
+
+/* Меню вкладок */
+.admin-tabs-nav { display: flex; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 10px; overflow-x: auto; }
+.tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 10px 18px; cursor: pointer; font-size: 14px; font-weight: 600; border-radius: 8px; transition: 0.2s; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tab-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+.tab-btn.active { color: var(--clr-accent-yellow); background: rgba(255, 204, 0, 0.08); }
+
+.admin-tab-content { display: none; flex-direction: column; gap: 20px; }
+.admin-tab-content.active-content { display: flex; }
+
+.admin-section { background: rgba(255, 255, 255, 0.01); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 16px; padding: 20px; }
+.admin-section h3 { font-size: 15px; margin-bottom: 15px; color: var(--text-muted); font-weight: 600; border-left: 3px solid var(--clr-accent-yellow); padding-left: 10px; }
+
+.admin-form-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+.admin-form-row input, .admin-form-row select { flex: 1; min-width: 180px; }
+
+/* Кастомный список выбора пользователей для решения ошибки с members */
+.multiselect-container { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-bottom: 10px; }
+.multiselect-container label { font-size: 13px; color: var(--text-muted); }
+.checkbox-list-box { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; max-height: 120px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; color: var(--text-main); }
+.checkbox-label input { cursor: pointer; accent-color: var(--clr-accent-yellow); }
