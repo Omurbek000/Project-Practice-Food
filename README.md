@@ -1,3 +1,65 @@
+# 🍽 STRED БИЗНЕС — Учёт и аналитика для сети точек общепита
+
+**Управляй продажами, себестоимостью, персоналом и финансами в одном месте.**
+
+![Django](https://img.shields.io/badge/Django-6.0-092e20?logo=django)
+![DRF](https://img.shields.io/badge/DRF-3.15-red)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+## 📌 О проекте
+
+STRED БИЗНЕС — полноценная ERP-система для сетей кофеен, ресторанов и столовых.  
+Позволяет вести учёт товаров, техкарт блюд, продаж, расходов, списаний, зарплат сотрудников и получать сквозную финансовую аналитику за любой день.
+
+### 🎯 Возможности
+
+- Многотенантность (торговые точки/группы)
+- Автоматический расчёт себестоимости блюд по последним закупкам сырья
+- Конструктор технологических карт (ТТК) с ингредиентами в граммах
+- Учёт поставок, списаний, операционных расходов
+- Зарплата сотрудников (смены, премии, штрафы)
+- Детализированные отчёты: выручка, себестоимость, зарплата, расходы, брак, чистая прибыль
+- Ролевая модель: администратор сети и кассир
+- Полноценный фронтенд-интерфейс со стеклянным дизайном (Glassmorphism)
+- Работа через браузер — без Django Admin (всё реализовано во фронтенде)
+
+### 🧱 Технологический стек
+
+- **Backend:** Django 6.0, Django REST Framework, Simple JWT
+- **Frontend:** HTML5, CSS3 (Glassmorphism), Vanilla JavaScript
+- **Database:** SQLite (разработка), PostgreSQL (production)
+- **Документация API:** drf-yasg (Swagger/ReDoc)
+- **Аутентификация:** JWT Access/Refresh токены
+
+---
+
+## 🚀 Быстрый старт
+
+### 1. Клонировать репозиторий
+
+```bash
+git clone https://github.com/Omurbek000/Project-Practice-Food.git
+cd Project-Practice-Food/food
+
+
+python -m venv venv
+source venv/bin/activate      # Linux/Mac
+venv\Scripts\activate         # Windows
+
+pip install -r requirements.txt
+
+python manage.py makemigrations
+python manage.py migrate
+
+python manage.py collectstatic --noinput
+
+python manage.py createsuperuser
+
+python manage.py runserver
+
+Войти как admin / пароль admin (после fill_test_data) или под кассиром (login: cashier1..cashier12, пароль 123).
+
 food/
 ├── food/               # проект Django
 ├── stred/              # основное приложение
@@ -15,6 +77,7 @@ food/
 ├── staticfiles/        # собранная статика
 ├── db.sqlite3
 └── manage.py
+
 📖 API документация
 После запуска сервера:
 
@@ -45,6 +108,8 @@ ReDoc — http://127.0.0.1:8000/redoc/
 📊 Некорректная детализация в отчёте	На главной странице в блоке «Детализация» иногда отображаются смешанные колонки (продажи и списания вместе).	Проверить index.html – убедиться, что у таблиц уникальные id (table-sales и table-spoilage). В app.js функция loadDailyReport должна заполнять их по отдельности.
 🔄 Обновление JWT токена	При истечении access-токена фронт не обновляет его автоматически через /api/token/refresh/.	Реализовать перехватчик 401 в apiRequest и повтор запроса с новым токеном (частично есть, но может не срабатывать).
 🧪 Отсутствие unit-тестов	Нет тестов для моделей, сериализаторов и прав доступа.	Написать тесты, особенно для расчёта себестоимости и многотенантной изоляции.
+
+
 🛣️ Планы по улучшению
 Исправить удаление списаний и добавить fixed_cost_per_g
 
