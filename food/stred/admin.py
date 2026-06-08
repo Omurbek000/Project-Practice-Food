@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import WorkGroup, BaseProduct, ProductEntry, Dish, DishIngredient, Sale, Spoilage, OperatingExpense, Employee, EmployeeShift
+from .models import *
 
 @admin.register(WorkGroup)
 class WorkGroupAdmin(admin.ModelAdmin):
@@ -8,12 +8,13 @@ class WorkGroupAdmin(admin.ModelAdmin):
 
 @admin.register(BaseProduct)
 class BaseProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'name', 'default_waste_percent', 'get_cost')
+    list_display = ('id', 'group', 'name', 'default_waste_percent')
     list_filter = ('group',)
 
-    @admin.display(description='Цена за 1г')
-    def get_cost(self, obj):
-        return f"{obj.latest_cost_per_g:.4f} руб"
+@admin.register(ProductEntry)
+class ProductEntryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'group', 'base_product', 'total_weight_g', 'total_price', 'purchase_date')
+    list_filter = ('group', 'purchase_date')
 
 class DishIngredientInline(admin.TabularInline):
     model = DishIngredient
@@ -21,14 +22,9 @@ class DishIngredientInline(admin.TabularInline):
 
 @admin.register(Dish)
 class DishAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'name', 'total_cost', 'total_weight_cooked', 'cost_per_100g')
+    list_display = ('id', 'group', 'name', 'price')
     list_filter = ('group',)
     inlines = [DishIngredientInline]
-
-@admin.register(ProductEntry)
-class ProductEntryAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'base_product', 'total_weight_g', 'usable_weight_g', 'total_price', 'cost_per_g', 'purchase_date')
-    list_filter = ('group', 'purchase_date')
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
@@ -37,20 +33,20 @@ class EmployeeAdmin(admin.ModelAdmin):
 
 @admin.register(EmployeeShift)
 class EmployeeShiftAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'employee', 'date', 'daily_rate', 'bonus', 'fine', 'total_payout')
+    list_display = ('id', 'group', 'employee', 'date', 'daily_rate', 'total_payout')
     list_filter = ('group', 'date')
 
 @admin.register(Sale)
 class SaleAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'dish', 'quantity', 'price_per_unit', 'total_revenue', 'total_cogs', 'sale_date')
+    list_display = ('id', 'group', 'dish', 'quantity', 'total_revenue', 'sale_date')
     list_filter = ('group', 'sale_date')
 
 @admin.register(OperatingExpense)
 class OperatingExpenseAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'expense_type', 'amount', 'description', 'expense_date')
-    list_filter = ('group', 'expense_type', 'expense_date')
+    list_display = ('id', 'group', 'title', 'amount', 'expense_date')
+    list_filter = ('group', 'expense_date')
 
 @admin.register(Spoilage)
 class SpoilageAdmin(admin.ModelAdmin):
-    list_display = ('id', 'group', 'base_product', 'weight_g', 'lost_money', 'reason', 'spoilage_date')
+    list_display = ('id', 'group', 'base_product', 'quantity_g', 'lost_value', 'reason', 'spoilage_date')
     list_filter = ('group', 'spoilage_date')

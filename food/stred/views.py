@@ -1,141 +1,205 @@
-from rest_framework import viewsets, status
+import logging
+from rest_framework import viewsets, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.db.models import Sum
-from datetime import datetime
+from django.db.models import Sum, F
+from decimal import Decimal
+from django.contrib.auth.models import User
+from .models import *
+from .serializers import *
+from .permissions import IsGroupMemberOrAdmin
 
-from .models import (
-    WorkGroup, BaseProduct, ProductEntry, Dish, Sale, 
-    Spoilage, OperatingExpense, Employee, EmployeeShift
-)
-from .serializers import (
-    WorkGroupSerializer, BaseProductSerializer, ProductEntrySerializer, 
-    DishSerializer, SaleSerializer, SpoilageSerializer, 
-    OperatingExpenseSerializer, EmployeeSerializer, EmployeeShiftSerializer
-)
-from .permissions import IsGroupMember
+logger = logging.getLogger(__name__)
 
-# Эндпоинт для проверки роли пользователя на фронтенде
-class UserMeView(APIView):
-    permission_classes = [IsAuthenticated]
+class BaseMultiTenantViewSet(viewsets.ModelViewSet):
+    permission_classes = [permissions.IsAuthenticated, IsGroupMemberOrAdmin]
 
-    def get(self, request):
-        return Response({
-            "username": request.user.username,
-            "is_superuser": request.user.is_superuser
-        })
+    def get_queryset(self):
+        user = self.request.user
+        group_param = self.request.query_params.get('group')  # получаем параметр group из URL
+        
+        # Для админов и суперпользователей
+        if user.is_superuser or (hasattr(user, 'employee_profile') and user.employee_profile.position == 'admin'):
+            qs = self.queryset.all()
+            if group_param:
+                qs = qs.filter(group_id=group_param)
+            return qs.order_by('id')
+        
+        # Для обычных кассиров - только свои группы
+        if hasattr(self.queryset.model, 'group'):
+            qs = self.queryset.filter(group__members=user)
+        else:
+            qs = self.queryset.filter(members=user)
+        
+        # Если кассир передал group, проверяем, что он в этой группе (доп. безопасность)
+        if group_param:
+            qs = qs.filter(group_id=group_param)
+        
+        return qs.order_by('id')
 
-
-class WorkGroupViewSet(viewsets.ModelViewSet):
+class WorkGroupViewSet(BaseMultiTenantViewSet):
     queryset = WorkGroup.objects.all()
     serializer_class = WorkGroupSerializer
-    permission_classes = [IsAuthenticated, IsGroupMember]
 
-    def get_queryset(self):
-        if self.request.user.is_superuser:
-            return self.queryset
-        return self.queryset.filter(members=self.request.user)
-
-    def perform_create(self, serializer):
-        instance = serializer.save()
-        instance.members.add(self.request.user)
-
-
-class BaseGroupFilteredViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated, IsGroupMember]
-
-    def get_queryset(self):
-        if self.request.user.is_superuser:
-            return self.queryset
-        return self.queryset.filter(group__members=self.request.user).distinct()
-
-
-class BaseProductViewSet(BaseGroupFilteredViewSet):
-    queryset = BaseProduct.objects.all()
+class BaseProductViewSet(BaseMultiTenantViewSet):
+    queryset = BaseProduct.objects.select_related('group').all()
     serializer_class = BaseProductSerializer
 
-class ProductEntryViewSet(BaseGroupFilteredViewSet):
-    queryset = ProductEntry.objects.all()
+class ProductEntryViewSet(BaseMultiTenantViewSet):
+    queryset = ProductEntry.objects.select_related('group', 'base_product', 'author').all()
     serializer_class = ProductEntrySerializer
 
-    def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
-
-class DishViewSet(BaseGroupFilteredViewSet):
-    queryset = Dish.objects.all()
+class DishViewSet(BaseMultiTenantViewSet):
+    queryset = Dish.objects.select_related('group', 'author').prefetch_related('ingredients__base_product').all()
     serializer_class = DishSerializer
 
-    def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
-
-class EmployeeViewSet(BaseGroupFilteredViewSet):
-    queryset = Employee.objects.all()
+class EmployeeViewSet(BaseMultiTenantViewSet):
+    queryset = Employee.objects.select_related('group', 'user').all()
     serializer_class = EmployeeSerializer
 
-class EmployeeShiftViewSet(BaseGroupFilteredViewSet):
-    queryset = EmployeeShift.objects.all()
+class EmployeeShiftViewSet(BaseMultiTenantViewSet):
+    queryset = EmployeeShift.objects.select_related('group', 'employee').all()
     serializer_class = EmployeeShiftSerializer
 
-class SaleViewSet(BaseGroupFilteredViewSet):
-    queryset = Sale.objects.all()
+class SaleViewSet(BaseMultiTenantViewSet):
+    queryset = Sale.objects.select_related('group', 'dish').all()
     serializer_class = SaleSerializer
 
-class OperatingExpenseViewSet(BaseGroupFilteredViewSet):
-    queryset = OperatingExpense.objects.all()
+class OperatingExpenseViewSet(BaseMultiTenantViewSet):
+    queryset = OperatingExpense.objects.select_related('group').all()
     serializer_class = OperatingExpenseSerializer
 
-class SpoilageViewSet(BaseGroupFilteredViewSet):
-    queryset = Spoilage.objects.all()
+class SpoilageViewSet(BaseMultiTenantViewSet):
+    queryset = Spoilage.objects.select_related('group', 'base_product').all()
     serializer_class = SpoilageSerializer
 
-
-class DailyFinanceReportView(APIView):
-    permission_classes = [IsAuthenticated]
+class UserMeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        group_id = request.query_params.get('group_id')
+        role = 'cashier'
+        if request.user.is_superuser:
+            role = 'admin'
+        elif hasattr(request.user, 'employee_profile'):
+            role = request.user.employee_profile.position
+
+        groups = WorkGroup.objects.filter(members=request.user).values('id', 'name')
+        return Response({
+            'username': request.user.username,
+            'role': role,
+            'groups': list(groups)
+        })
+
+class UsersListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        users = User.objects.all().values('id', 'username')
+        return Response(users)
+
+class DailyFinanceReportView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
         date_str = request.query_params.get('date')
+        group_id = request.query_params.get('group')
 
-        if not group_id or not date_str:
-            return Response({"error": "Укажите параметры group_id и date"}, status=status.HTTP_400_BAD_REQUEST)
+        is_admin = user.is_superuser or (hasattr(user, 'employee_profile') and user.employee_profile.position == 'admin')
 
-        if not request.user.is_superuser:
-            is_member = WorkGroup.objects.filter(id=group_id, members=request.user).exists()
-            if not is_member:
-                return Response(
-                    {"error": "Доступ запрещен. Вы не являетесь сотрудником этой торговой точки!"}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
+        sales_qs = Sale.objects.select_related('dish').all()
+        expenses_qs = OperatingExpense.objects.all()
+        shifts_qs = EmployeeShift.objects.select_related('employee').all()
+        spoilages_qs = Spoilage.objects.select_related('base_product').all()
 
-        try:
-            target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
-        except ValueError:
-            return Response({"error": "Неверный формат даты. Используйте YYYY-MM-DD"}, status=status.HTTP_400_BAD_REQUEST)
+        if date_str:
+            sales_qs = sales_qs.filter(sale_date=date_str)
+            expenses_qs = expenses_qs.filter(expense_date=date_str)
+            shifts_qs = shifts_qs.filter(date=date_str)
+            spoilages_qs = spoilages_qs.filter(spoilage_date=date_str)
 
-        sales = Sale.objects.filter(group_id=group_id, sale_date=target_date)
-        total_revenue = sum(sale.total_revenue for sale in sales)
-        total_food_cost = sum(sale.total_cogs for sale in sales)
+        if group_id:
+            sales_qs = sales_qs.filter(group_id=group_id)
+            expenses_qs = expenses_qs.filter(group_id=group_id)
+            shifts_qs = shifts_qs.filter(group_id=group_id)
+            spoilages_qs = spoilages_qs.filter(group_id=group_id)
+        elif not is_admin:
+            sales_qs = sales_qs.filter(group__members=user)
+            expenses_qs = expenses_qs.filter(group__members=user)
+            shifts_qs = shifts_qs.filter(group__members=user)
+            spoilages_qs = spoilages_qs.filter(group__members=user)
 
-        shifts = EmployeeShift.objects.filter(group_id=group_id, date=target_date)
-        total_salary_expense = sum(shift.total_payout for shift in shifts)
+        total_revenue = sales_qs.aggregate(total=Sum(F('quantity') * F('price_per_unit')))['total'] or Decimal('0.00')
+        total_food_cost = sum(s.total_cogs for s in sales_qs)
+        total_salary = shifts_qs.aggregate(total=Sum(F('daily_rate') + F('bonus') - F('fine')))['total'] or Decimal('0.00')
+        total_opex = expenses_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        total_spoilage = spoilages_qs.aggregate(total=Sum(F('quantity_g') * F('base_product__purchases__cost_per_g')))['total'] or Decimal('0.00')
+        net_profit = total_revenue - (total_food_cost + total_salary + total_opex + total_spoilage)
 
-        fixed_expenses = OperatingExpense.objects.filter(group_id=group_id, expense_date=target_date).aggregate(Sum('amount'))['amount__sum'] or 0
+        sales_details = sales_qs.values('dish__name').annotate(
+            qty=Sum('quantity'),
+            revenue=Sum(F('quantity') * F('price_per_unit'))
+        )
+        itemized_sales = [{'name': item['dish__name'], 'qty': item['qty'], 'rev': float(item['revenue'])} for item in sales_details]
 
-        spoilages = Spoilage.objects.filter(group_id=group_id, spoilage_date=target_date)
-        total_spoilage_loss = sum(spoilage.lost_money for spoilage in spoilages)
-
-        net_profit = total_revenue - total_food_cost - total_salary_expense - fixed_expenses - total_spoilage_loss
+        spoilage_details = spoilages_qs.values('base_product__name').annotate(
+            qty=Sum('quantity_g'),
+            lost=Sum(F('quantity_g') * F('base_product__purchases__cost_per_g'))
+        )
+        itemized_spoilage = [{'name': item['base_product__name'], 'qty': float(item['qty']), 'lost': float(item['lost'])} for item in spoilage_details]
 
         return Response({
-            "date": date_str,
-            "group_id": int(group_id),
-            "metrics": {
-                "total_revenue": float(total_revenue),
-                "total_food_cost": float(total_food_cost),
-                "total_salary_expense": float(total_salary_expense),
-                "operating_expenses": float(fixed_expenses),
-                "spoilage_losses": float(total_spoilage_loss),
-                "net_profit": float(net_profit)
-            }
+            'total_revenue': float(total_revenue),
+            'total_food_cost': float(total_food_cost),
+            'total_salary_expense': float(total_salary),
+            'operating_expenses': float(total_opex),
+            'spoilage_losses': float(total_spoilage),
+            'net_profit': float(net_profit),
+            'details_sales': itemized_sales,
+            'details_spoilage': itemized_spoilage
         })
+
+class AddGroupMemberView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsGroupMemberOrAdmin]
+
+    def post(self, request, group_id):
+        try:
+            group = WorkGroup.objects.get(pk=group_id)
+        except WorkGroup.DoesNotExist:
+            return Response({'error': 'Группа не найдена'}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+        if not (user.is_superuser or (hasattr(user, 'employee_profile') and user.employee_profile.position == 'admin') or group.members.filter(id=user.id).exists()):
+            return Response({'error': 'Недостаточно прав'}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = AddGroupMemberSerializer(data=request.data)
+        if serializer.is_valid():
+            user_id = serializer.validated_data['user_id']
+            try:
+                new_member = User.objects.get(pk=user_id)
+            except User.DoesNotExist:
+                return Response({'error': 'Пользователь не найден'}, status=status.HTTP_404_NOT_FOUND)
+            group.members.add(new_member)
+            return Response({'status': 'ok'})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, group_id):
+        try:
+            group = WorkGroup.objects.get(pk=group_id)
+        except WorkGroup.DoesNotExist:
+            return Response({'error': 'Группа не найдена'}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+        if not (user.is_superuser or (hasattr(user, 'employee_profile') and user.employee_profile.position == 'admin') or group.members.filter(id=user.id).exists()):
+            return Response({'error': 'Недостаточно прав'}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = AddGroupMemberSerializer(data=request.data)
+        if serializer.is_valid():
+            user_id = serializer.validated_data['user_id']
+            try:
+                member = User.objects.get(pk=user_id)
+            except User.DoesNotExist:
+                return Response({'error': 'Пользователь не найден'}, status=status.HTTP_404_NOT_FOUND)
+            group.members.remove(member)
+            return Response({'status': 'ok'})
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

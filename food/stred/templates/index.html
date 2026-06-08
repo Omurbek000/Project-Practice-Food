@@ -7,250 +7,184 @@
     <title>STRED БИЗНЕС — Панель Управления</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        window.API_BASE_URL = '{{ API_BASE_URL|default:"http://127.0.0.1:8000/api/v1" }}';
+    </script>
 </head>
 <body>
-
     <div class="bg-glow blob-1"></div>
     <div class="bg-glow blob-2"></div>
 
     <div class="dashboard-container">
-        
         <header class="header-block glass-panel">
-            <div class="logo">
-                <i class="fas fa-utensils"></i>STRED <span>БИЗНЕС</span>
-            </div>
+            <div class="logo"><i class="fas fa-utensils"></i> STRED <span>БИЗНЕС</span></div>
             <div class="user-profile">
-                <button id="btn-admin-toggle" class="btn-glass btn-admin hidden">
-                    <i class="fas fa-user-shield"></i> Управление Системой
-                </button>
+                <button id="btn-admin-toggle" class="btn-glass btn-admin hidden"><i class="fas fa-user-shield"></i> Управление</button>
                 <span id="user-name" class="hidden"></span>
-                <button id="btn-login-trigger" class="btn-glass">
-                    <i class="fas fa-sign-in-alt"></i> Войти в систему
-                </button>
-                <button id="btn-logout" class="btn-glass btn-danger hidden">
-                    <i class="fas fa-sign-out-alt"></i> Выйти
-                </button>
+                <button id="btn-login-trigger" class="btn-glass"><i class="fas fa-sign-in-alt"></i> Войти</button>
+                <button id="btn-logout" class="btn-glass hidden"><i class="fas fa-sign-out-alt"></i> Выйти</button>
             </div>
         </header>
 
-        <div id="main-dashboard-view">
-            <section class="control-block glass-panel">
-                <div class="filter-group">
-                    <label for="group-id"><i class="fas fa-store"></i> Торговая Точка:</label>
-                    <select id="group-id" class="input-glass">
-                        <option value="">Войдите в систему</option>
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label for="report-date"><i class="fas fa-calendar-alt"></i> Дата отчета:</label>
-                    <input type="date" id="report-date">
-                </div>
-
-                <button id="btn-load-report" class="btn-glass">
-                    <i class="fas fa-chart-pie"></i> Сформировать отчёт
-                </button>
+        <main id="main-dashboard">
+            <section class="glass-panel filter-bar">
+                <div class="filter-group"><label for="report-date"><i class="fas fa-calendar-day"></i> Дата:</label><input type="date" id="report-date" class="input-glass"></div>
+                <div class="filter-group"><label for="report-group"><i class="fas fa-store"></i> Точка:</label><select id="report-group" class="input-glass"><option value="">Все точки</option></select></div>
+                <button id="btn-load-report" class="btn-glass btn-primary"><i class="fas fa-sync-alt"></i> Сформировать</button>
             </section>
 
-            <main class="metrics-grid">
-                <div class="glass-panel metric-card">
-                    <div class="card-icon icon-revenue"><i class="fas fa-cash-register"></i></div>
-                    <div class="card-info">
-                        <h3>Выручка (Касса)</h3>
-                        <p id="metric-revenue">0.00 ₽</p>
-                    </div>
-                </div>
+            <section class="metrics-grid">
+                <div class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-revenue);"><i class="fas fa-wallet"></i></div><div class="metric-info"><h4>Выручка</h4><p id="metric-revenue">0 ₽</p></div></div>
+                <div class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-foodcost);"><i class="fas fa-apple-slice"></i></div><div class="metric-info"><h4>Себестоимость</h4><p id="metric-foodcost">0 ₽</p></div></div>
+                <div class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-salary);"><i class="fas fa-user-clock"></i></div><div class="metric-info"><h4>Зарплата</h4><p id="metric-salary">0 ₽</p></div></div>
+                <div class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-expenses);"><i class="fas fa-file-invoice-dollar"></i></div><div class="metric-info"><h4>Расходы</h4><p id="metric-expenses">0 ₽</p></div></div>
+                <div class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-spoilage);"><i class="fas fa-trash-alt"></i></div><div class="metric-info"><h4>Брак</h4><p id="metric-spoilage">0 ₽</p></div></div>
+                <div id="profit-card" class="glass-panel metric-card"><div class="metric-icon" style="color: var(--clr-profit);"><i class="fas fa-chart-line"></i></div><div class="metric-info"><h4>Чистая прибыль</h4><p id="metric-profit">0 ₽</p></div></div>
+            </section>
 
-                <div class="glass-panel metric-card">
-                    <div class="card-icon icon-foodcost"><i class="fas fa-shopping-basket"></i></div>
-                    <div class="card-info">
-                        <h3>Себестоимость (COGS)</h3>
-                        <p id="metric-foodcost">0.00 ₽</p>
-                    </div>
+            <section id="report-details" class="glass-panel hidden" style="margin-top: 25px;">
+                <h3><i class="fas fa-list-alt"></i> Детализация</h3>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div style="flex:1;"><h4 style="color:var(--clr-revenue);">Продажи</h4><table class="stred-table" id="table-sales"><thead><tr><th>Блюдо</th><th>Кол-во</th><th>Выручка</th></tr></thead><tbody></tbody></table></div>
+                    <div style="flex:1;"><h4 style="color:var(--clr-spoilage);">Списания</h4><table class="stred-table" id="table-spoilage"><thead><tr><th>Сырье</th><th>Вес (г)</th><th>Потеря (₽)</th></tr></thead><tbody></tbody></table></div>
                 </div>
+            </section>
 
-                <div class="glass-panel metric-card">
-                    <div class="card-icon icon-salary"><i class="fas fa-users-cog"></i></div>
-                    <div class="card-info">
-                        <h3>Расходы на ЗП</h3>
-                        <p id="metric-salary">0.00 ₽</p>
-                    </div>
-                </div>
+            <section class="operations-container">
+                <div class="glass-panel operation-block"><h3><i class="fas fa-cart-plus"></i> Продажа</h3><div class="form-group"><select id="sale-group-id" class="input-glass"><option value="">Точка</option></select><select id="sale-dish-id" class="input-glass"><option value="">Блюдо</option></select><input type="number" id="sale-qty" min="1" placeholder="Кол-во"><input type="number" id="sale-price-unit" step="0.01" min="0" placeholder="Цена за шт"><input type="date" id="sale-date" class="input-glass"><button id="btn-create-sale" class="btn-glass btn-success">Фиксировать</button></div></div>
+                <div class="glass-panel operation-block"><h3><i class="fas fa-hand-holding-usd"></i> Расход</h3><div class="form-group"><select id="exp-group-id" class="input-glass"><option value="">Точка</option></select><input type="text" id="exp-title" placeholder="Назначение"><input type="number" id="exp-amount" step="0.01" min="0" placeholder="Сумма (₽)"><input type="date" id="exp-date" class="input-glass"><button id="btn-create-expense" class="btn-glass btn-danger">Учесть</button></div></div>
+                <div class="glass-panel operation-block"><h3><i class="fas fa-dumpster"></i> Списание</h3><div class="form-group"><select id="spoil-group-id" class="input-glass"><option value="">Точка</option></select><select id="spoil-product-id" class="input-glass"><option value="">Продукт</option></select><input type="number" id="spoil-qty" step="0.01" min="0" placeholder="Вес (г)"><input type="text" id="spoil-reason" placeholder="Причина"><input type="date" id="spoil-date" class="input-glass"><button id="btn-create-spoilage" class="btn-glass btn-danger">Списать</button></div></div>
+            </section>
+        </main>
 
-                <div class="glass-panel metric-card">
-                    <div class="card-icon icon-expenses"><i class="fas fa-file-invoice-dollar"></i></div>
-                    <div class="card-info">
-                        <h3>Операц. Расходы</h3>
-                        <p id="metric-expenses">0.00 ₽</p>
-                    </div>
-                </div>
-
-                <div class="glass-panel metric-card">
-                    <div class="card-icon icon-spoilage"><i class="fas fa-trash-alt"></i></div>
-                    <div class="card-info">
-                        <h3>Потери (Брак)</h3>
-                        <p id="metric-spoilage">0.00 ₽</p>
-                    </div>
-                </div>
-
-                <div class="glass-panel metric-card" id="profit-card">
-                    <div class="card-icon icon-profit"><i class="fas fa-wallet"></i></div>
-                    <div class="card-info">
-                        <h3>Чистая Прибыль</h3>
-                        <p id="metric-profit">0.00 ₽</p>
-                    </div>
-                </div>
-            </main>
-        </div>
-
-        <div id="admin-dashboard-view" class="glass-panel admin-box hidden">
+        <div id="admin-panel" class="hidden glass-panel">
             <div class="admin-header">
-                <h2><i class="fas fa-sliders-h"></i> Панель Главного Администратора</h2>
-                <button id="btn-back-to-dash" class="btn-glass"><i class="fas fa-arrow-left"></i> К отчетам</button>
+                <h2><i class="fas fa-user-shield"></i> Управление сетью</h2>
+                <button id="btn-back-to-dash" class="btn-glass"><i class="fas fa-arrow-left"></i> К отчётам</button>
             </div>
-
-            <div class="admin-tabs-nav">
-                <button class="tab-btn active" data-tab="tab-structure"><i class="fas fa-sitemap"></i> Структура и Доступ</button>
-                <button class="tab-btn" data-tab="tab-staff"><i class="fas fa-user-friends"></i> Персонал и Смены</button>
-                <button class="tab-btn" data-tab="tab-warehouse"><i class="fas fa-warehouse"></i> Склад и Номенклатура</button>
-                <button class="tab-btn" data-tab="tab-menu"><i class="fas fa-book-open"></i> Меню и Техкарты</button>
-                <button class="tab-btn" data-tab="tab-transactions"><i class="fas fa-exchange-alt"></i> Учет Операций</button>
+            <div class="filter-bar" style="margin: 15px 0 20px 0; display: flex; justify-content: space-between; align-items: center;">
+                <div class="filter-group">
+                    <label for="admin-group-filter"><i class="fas fa-store"></i> Фильтр по точке:</label>
+                    <select id="admin-group-filter" class="input-glass">
+                        <option value="">Все точки</option>
+                    </select>
+                </div>
+                <button id="btn-refresh-table" class="btn-glass btn-primary" style="padding: 8px 16px;">
+                    <i class="fas fa-sync-alt"></i> Обновить
+                </button>
             </div>
-
-            <div id="tab-structure" class="admin-tab-content active-content">
-                <div class="admin-section">
-                    <h3><i class="fas fa-store-alt"></i> Создать Торговую Точку (Группу)</h3>
-                    <div class="admin-form-row">
-                        <input type="text" id="new-group-name" placeholder="Название точки (напр., Витрина Черемушки)">
-                        <div class="multiselect-container">
-                            <label>Назначить пользователей (членов группы):</label>
-                            <div id="group-members-checkboxes" class="checkbox-list-box">
-                                </div>
+            <div class="admin-workspace">
+                <nav class="admin-tabs-nav glass-panel">
+                    <button class="tab-btn active" data-tab="tab-groups"><i class="fas fa-store"></i> Точки</button>
+                    <button class="tab-btn" data-tab="tab-products"><i class="fas fa-boxes"></i> Продукты</button>
+                    <button class="tab-btn" data-tab="tab-dishes-list"><i class="fas fa-concierge-bell"></i> Блюда</button>
+                    <button class="tab-btn" data-tab="tab-entries-list"><i class="fas fa-truck-loading"></i> Поставки</button>
+                    <button class="tab-btn" data-tab="tab-employees-list"><i class="fas fa-users"></i> Сотрудники</button>
+                    <button class="tab-btn" data-tab="tab-shifts-list"><i class="fas fa-business-time"></i> Смены</button>
+                    <button class="tab-btn" data-tab="tab-sales-list"><i class="fas fa-chart-line"></i> Продажи</button>
+                    <button class="tab-btn" data-tab="tab-expenses-list"><i class="fas fa-receipt"></i> Расходы</button>
+                    <button class="tab-btn" data-tab="tab-spoilage-list"><i class="fas fa-trash"></i> Списания</button>
+                </nav>
+                <div class="admin-tabs-content-wrapper glass-panel">
+                    <!-- Точки -->
+                    <div id="tab-groups" class="admin-tab-content active-content">
+                        <div class="admin-section"><h3>Все торговые точки</h3><table class="stred-table" id="groups-table"><thead><tr><th>ID</th><th>Название</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="groups-pagination"></div></div>
+                        <div class="admin-section"><h3>Добавить точку</h3><div class="admin-form-row"><input type="text" id="group-name" placeholder="Название"><button id="btn-create-group" class="btn-glass btn-success">Добавить</button></div></div>
+                    </div>
+                    <!-- Продукты -->
+                    <div id="tab-products" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список продуктов</h3><table class="stred-table" id="products-table"><thead><tr><th>ID</th><th>Точка</th><th>Название</th><th>Отход %</th><th>Цена за 1г (₽)</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="products-pagination"></div></div>
+                        <div class="admin-section"><h3>Добавить продукт (и первую поставку)</h3>
+                            <div class="admin-form-row">
+                                <select id="prod-group-id" class="input-glass"><option value="">Точка</option></select>
+                                <input type="text" id="prod-name" placeholder="Название продукта">
+                                <input type="number" id="prod-waste-default" step="0.1" placeholder="Отход (%)" value="0">
+                            </div>
+                            <div class="admin-form-row" style="margin-top: 10px;">
+                                <input type="number" id="prod-weight" step="0.01" placeholder="Вес поставки (г)" value="1000">
+                                <input type="number" id="prod-price" step="0.01" placeholder="Цена поставки (₽)">
+                                <input type="date" id="prod-purchase-date" class="input-glass" value="2026-01-01">
+                                <button id="btn-create-base-product" class="btn-glass btn-success">Добавить продукт и поставку</button>
+                            </div>
                         </div>
-                        <button id="btn-create-group" class="btn-glass btn-success">Добавить точку</button>
                     </div>
-                </div>
-
-                <div class="admin-section">
-                    <h3><i class="fas fa-user-plus"></i> Регистрация Нового Пользователя (Вход в систему)</h3>
-                    <div class="admin-form-row">
-                        <input type="text" id="reg-username" placeholder="Логин пользователя">
-                        <input type="password" id="reg-password" placeholder="Пароль">
-                        <label class="checkbox-label"><input type="checkbox" id="reg-superuser"> Суперпользователь (Админ)</label>
-                        <button id="btn-register-user" class="btn-glass btn-success">Зарегистрировать</button>
+                    <!-- Блюда -->
+                    <div id="tab-dishes-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список блюд</h3><table class="stred-table" id="dishes-table"><thead><tr><th>ID</th><th>Точка</th><th>Название</th><th>Цена (₽)</th><th>Себест. (₽)</th><th>Вес (г)</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="dishes-pagination"></div></div>
+                        <div class="admin-section"><h3>Создать новое блюдо</h3>
+                            <div class="admin-form-row">
+                                <select id="dish-group-id" class="input-glass"><option value="">Точка</option></select>
+                                <input type="text" id="dish-name" placeholder="Название блюда">
+                                <input type="number" id="dish-price" step="0.01" placeholder="Цена продажи (₽)">
+                            </div>
+                            <div id="ingredients-constructor" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; margin-top: 15px;">
+                                <h4>Ингредиенты (техкарта)</h4>
+                                <div id="ingredients-rows-container"></div>
+                                <button type="button" id="btn-add-ingredient-row" class="btn-glass" style="margin-top: 10px;">+ Добавить ингредиент</button>
+                            </div>
+                            <button id="btn-create-dish" class="btn-glass btn-success" style="margin-top: 15px;">Сохранить блюдо</button>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div id="tab-staff" class="admin-tab-content">
-                <div class="admin-section">
-                    <h3><i class="fas fa-user-tie"></i> Нанять Нового Сотрудника в Штат</h3>
-                    <div class="admin-form-row">
-                        <select id="emp-group-id" class="input-glass"><option value="">Загрузка точек...</option></select>
-                        <input type="text" id="emp-name" placeholder="ФИО Сотрудника">
-                        <input type="text" id="emp-pos" placeholder="Должность (cook/manager/cashier)">
-                        <input type="number" id="emp-rate" placeholder="Ставка за смену (₽)">
-                        <button id="btn-create-employee" class="btn-glass btn-success">Оформить</button>
+                    <!-- Поставки -->
+                    <div id="tab-entries-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список поставок</h3><table class="stred-table" id="entries-table"><thead><tr><th>ID</th><th>Точка</th><th>Продукт</th><th>Вес (г)</th><th>Цена (₽)</th><th>Цена/г (₽)</th><th>Дата</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="entries-pagination"></div></div>
+                        <div class="admin-section"><h3>Добавить поставку</h3><div class="admin-form-row"><select id="entry-group-id" class="input-glass"><option value="">Точка</option></select><select id="entry-base-product" class="input-glass"><option value="">Продукт</option></select><input type="number" id="entry-weight" step="0.01" placeholder="Вес (г)"><input type="number" id="entry-price" step="0.01" placeholder="Цена (₽)"><input type="date" id="entry-date" class="input-glass"><button id="btn-create-product-entry" class="btn-glass btn-success">Добавить поставку</button></div></div>
                     </div>
-                </div>
-
-                <div class="admin-section">
-                    <h3><i class="fas fa-business-time"></i> Регистрация Рабочей Смены Сотрудника</h3>
-                    <div class="admin-form-row">
-                        <select id="shift-emp-id" class="input-glass"><option value="">Выберите сотрудника...</option></select>
-                        <input type="date" id="shift-date">
-                        <input type="number" id="shift-pay" placeholder="Фактическая оплата за смену (₽)">
-                        <button id="btn-create-shift" class="btn-glass btn-success">Зафиксировать смену</button>
+                    <!-- Сотрудники (расширенный список должностей) -->
+                    <div id="tab-employees-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список сотрудников</h3><table class="stred-table" id="employees-table"><thead><tr><th>ID</th><th>Точка</th><th>ФИО</th><th>Должность</th><th>Ставка (₽)</th><th>Всего заработано</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="employees-pagination"></div></div>
+                        <div class="admin-section"><h3>Добавить сотрудника</h3>
+                            <div class="admin-form-row">
+                                <select id="emp-group-id" class="input-glass"><option value="">Точка</option></select>
+                                <input type="text" id="emp-name" placeholder="ФИО">
+                                <select id="emp-position" class="input-glass">
+                                    <option value="cashier">Кассир</option>
+                                    <option value="admin">Администратор</option>
+                                    <option value="cook">Повар</option>
+                                    <option value="cleaner">Уборщица</option>
+                                    <option value="trainee">Стажёр</option>
+                                    <option value="manager">Управляющий</option>
+                                </select>
+                                <input type="number" id="emp-rate" step="0.01" placeholder="Ставка за смену (₽)">
+                                <select id="emp-user-id" class="input-glass"><option value="">Не привязывать</option></select>
+                                <button id="btn-create-employee" class="btn-glass btn-success">Добавить</button>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div id="tab-warehouse" class="admin-tab-content">
-                <div class="admin-section">
-                    <h3><i class="fas fa-apple-alt"></i> Добавить Продукт/Сырьё в Справочник продуктов</h3>
-                    <div class="admin-form-row">
-                        <select id="prod-group-id" class="input-glass"><option value="">Загрузка точек...</option></select>
-                        <input type="text" id="prod-name" placeholder="Название (например, Молоко 3.2%)">
-                        <input type="number" id="prod-waste" placeholder="Отход % (например, 5)" min="0" max="100">
-                        <button id="btn-create-product" class="btn-glass btn-success">Создать продукт</button>
+                    <!-- Смены -->
+                    <div id="tab-shifts-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список смен</h3><table class="stred-table" id="shifts-table"><thead><tr><th>ID</th><th>Сотрудник</th><th>Дата</th><th>Ставка</th><th>Премия</th><th>Штраф</th><th>Выплата</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="shifts-pagination"></div></div>
+                        <div class="admin-section"><h3>Добавить смену</h3><div class="admin-form-row"><select id="shift-group-id" class="input-glass"><option value="">Точка</option></select><select id="shift-employee-id" class="input-glass"><option value="">Сотрудник</option></select><input type="number" id="shift-rate" step="0.01" placeholder="Ставка (₽)"><input type="number" id="shift-bonus" step="0.01" placeholder="Премия (₽)"><input type="number" id="shift-fine" step="0.01" placeholder="Штраф (₽)"><input type="date" id="shift-date" class="input-glass"><button id="btn-create-shift" class="btn-glass btn-success">Добавить</button></div></div>
                     </div>
-                </div>
-
-                <div class="admin-section">
-                    <h3><i class="fas fa-dolly"></i> Поставка Сырья на Склад (Product Entries)</h3>
-                    <div class="admin-form-row">
-                        <select id="entry-prod-id" class="input-glass"><option value="">Выберите товар из справочника...</option></select>
-                        <input type="number" id="entry-qty" step="0.01" placeholder="Количество (кг/л/шт)">
-                        <input type="number" id="entry-price" step="0.01" placeholder="Цена за единицу (₽)">
-                        <button id="btn-create-entry" class="btn-glass btn-success">Провести приход</button>
+                    <!-- Продажи -->
+                    <div id="tab-sales-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список продаж</h3><table class="stred-table" id="sales-table"><thead><tr><th>ID</th><th>Точка</th><th>Блюдо</th><th>Кол-во</th><th>Цена за шт</th><th>Выручка</th><th>Дата</th><th>Действия</th></tr></thead><tbody></tbody></td><div class="pagination" id="sales-pagination"></div></div>
                     </div>
-                </div>
-            </div>
-
-            <div id="tab-menu" class="admin-tab-content">
-                <div class="admin-section">
-                    <h3><i class="fas fa-mug-hot"></i> Добавить Новое Блюдо в Меню (Dishs)</h3>
-                    <div class="admin-form-row">
-                        <select id="dish-group-id" class="input-glass"><option value="">Загрузка точек...</option></select>
-                        <input type="text" id="dish-name" placeholder="Название блюда (например, Капучино 0.3)">
-                        <input type="number" id="dish-price" placeholder="Цена продажи (₽)">
-                        <button id="btn-create-dish" class="btn-glass btn-success">Добавить в меню</button>
+                    <!-- Расходы -->
+                    <div id="tab-expenses-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список расходов</h3><table class="stred-table" id="expenses-table"><thead><tr><th>ID</th><th>Точка</th><th>Назначение</th><th>Сумма (₽)</th><th>Дата</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="expenses-pagination"></div></div>
                     </div>
-                </div>
-            </div>
-
-            <div id="tab-transactions" class="admin-tab-content">
-                <div class="admin-section">
-                    <h3><i class="fas fa-shopping-cart"></i> Регистрация Продажи (Вне кассовой сессии)</h3>
-                    <div class="admin-form-row">
-                        <select id="sale-dish-id" class="input-glass"><option value="">Выберите блюдо...</option></select>
-                        <input type="number" id="sale-qty" value="1" min="1" placeholder="Кол-во">
-                        <input type="date" id="sale-date">
-                        <button id="btn-create-sale" class="btn-glass btn-success">Записать продажу</button>
-                    </div>
-                </div>
-
-                <div class="admin-section">
-                    <h3><i class="fas fa-money-check-alt"></i> Внесение Операционных Расходов</h3>
-                    <div class="admin-form-row">
-                        <select id="exp-group-id" class="input-glass"><option value="">Загрузка точек...</option></select>
-                        <input type="text" id="exp-title" placeholder="Статья расходов (Аренда, Коммуналка...)">
-                        <input type="number" id="exp-amount" placeholder="Сумма (₽)">
-                        <input type="date" id="exp-date">
-                        <button id="btn-create-expense" class="btn-glass btn-success">Провести расход</button>
-                    </div>
-                </div>
-
-                <div class="admin-section">
-                    <h3><i class="fas fa-dumpster"></i> Списание Брака / Потерь (Spoilages)</h3>
-                    <div class="admin-form-row">
-                        <select id="spoil-prod-id" class="input-glass"><option value="">Выберите продукт...</option></select>
-                        <input type="number" id="spoil-qty" step="0.01" placeholder="Количество списания">
-                        <input type="text" id="spoil-reason" placeholder="Причина (Порча, Просрочка)">
-                        <input type="date" id="spoil-date">
-                        <button id="btn-create-spoilage" class="btn-glass btn-success">Списать брак</button>
+                    <!-- Списания -->
+                    <div id="tab-spoilage-list" class="admin-tab-content">
+                        <div class="admin-section"><h3>Список списаний</h3><table class="stred-table" id="spoilages-table"><thead><tr><th>ID</th><th>Точка</th><th>Продукт</th><th>Вес (г)</th><th>Убыток (₽)</th><th>Причина</th><th>Дата</th><th>Действия</th></tr></thead><tbody></tbody></table><div class="pagination" id="spoilages-pagination"></div></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div id="login-modal" class="modal-overlay hidden">
-        <div class="glass-panel modal-content">
-            <h2><i class="fas fa-lock"></i> Вход в систему</h2>
-            <div class="input-field-group">
-                <label for="username">Имя пользователя:</label>
-                <input type="text" id="username" placeholder="Введите ваш логин">
-            </div>
-            <div class="input-field-group">
-                <label for="password">Пароль:</label>
-                <input type="password" id="password" placeholder="Введите ваш пароль">
-            </div>
-            <div class="modal-actions">
-                <button id="btn-close-modal" class="btn-glass btn-secondary">Отмена</button>
-                <button id="btn-submit-login" class="btn-glass btn-success">Войти</button>
-            </div>
+    <!-- Модалка редактирования -->
+    <div id="edit-modal" class="modal-overlay hidden">
+        <div class="glass-panel modal-content" style="max-width: 600px;">
+            <h2>Редактирование</h2>
+            <div id="edit-form-container"></div>
+            <div class="modal-actions"><button id="btn-edit-close" class="btn-glass">Отмена</button><button id="btn-edit-save" class="btn-glass btn-success">Сохранить</button></div>
         </div>
+    </div>
+
+    <!-- Модалка входа -->
+    <div id="login-modal" class="modal-overlay hidden">
+        <div class="glass-panel modal-content"><h2><i class="fas fa-lock"></i> Вход</h2><input type="text" id="username" placeholder="Логин"><input type="password" id="password" placeholder="Пароль"><div class="modal-actions"><button id="btn-close-modal" class="btn-glass btn-secondary">Отмена</button><button id="btn-submit-login" class="btn-glass btn-success">Войти</button></div></div>
     </div>
 
     <script src="{% static 'app.js' %}"></script>
